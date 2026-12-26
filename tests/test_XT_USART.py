@@ -140,3 +140,51 @@ def test_xt_usart_rx_io(bench):
     assert USART.STATUS.RXCIF
     assert USART.RXDATAL.read() == ord(b'H')
     assert not USART.STATUS.RXCIF
+
+
+def test_xt_usart_ctrla_write_during_tx(bench):
+    '''This test checks that writing CTRLA while the TXD line is low
+    does not start a reception, the RXD line being idle
+    '''
+
+    USART = bench.dev.USART0
+
+    USART.CTRLB.TXEN = 1
+    USART.CTRLB.RXEN = 1
+    USART.BAUD = 64
+    USART.CTRLA.DREIE = 1
+    USART.TXDATA.DATA = 0x00
+
+    #Advance into the data bits, TXD is low
+    bench.sim_advance(50)
+    USART.CTRLA.DREIE = 0
+
+    bench.sim_advance(300)
+    assert USART.STATUS.TXCIF
+    assert not USART.STATUS.RXCIF
+
+
+def test_xt_usart_ctrla_write_during_rx(bench):
+    '''This test checks that writing CTRLA while a byte is being received
+    does not alter it
+    '''
+
+    raw_uart = RawUART()
+    raw_uart.init(bench.loop.cycle_manager())
+    raw_uart.set_bit_delay(16)
+    bench.pin_rxd.attach(raw_uart.lineTXD)
+
+    USART = bench.dev.USART0
+
+    USART.CTRLB.TXEN = 1
+    USART.CTRLB.RXEN = 1
+    USART.BAUD = 64
+
+    #Advance into the data bits, RXD is low
+    raw_uart.push_tx(0x00)
+    bench.sim_advance(50)
+    USART.CTRLA.DREIE = 0
+
+    bench.sim_advance(300)
+    assert USART.STATUS.RXCIF
+    assert USART.RXDATAL.read() == 0x00

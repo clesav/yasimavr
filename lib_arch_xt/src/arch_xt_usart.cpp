@@ -118,7 +118,7 @@ void ArchXT_USART::_PinDriver::set_loopback_enabled(bool enabled)
     if (m_loopback)
         new_rxd_state = m_line_states[Line_TXD];
     else
-        new_rxd_state = pin_state(Line_TXD).digital_value();
+        new_rxd_state = pin_state(Line_RXD).digital_value();
 
     m_line_states[Line_RXD] = new_rxd_state;
 
